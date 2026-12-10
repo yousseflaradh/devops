@@ -52,16 +52,20 @@ public class EquipeServiceImpl implements IEquipeService {
 
     @Override
     public Equipe assignEquipeToEntreprise(Long equipeId, Long entrepriseId) {
-        Equipe equipe = equipeRepository.findById(equipeId).orElse(null);
-        Entreprise entreprise = entrepriseRepository.findById(entrepriseId).orElse(null);
+        Equipe equipe = equipeRepository.findById(equipeId)
+                .orElseThrow(() -> new IllegalArgumentException("Equipe introuvable : " + equipeId));
+        Entreprise entreprise = entrepriseRepository.findById(entrepriseId)
+                .orElseThrow(() -> new IllegalArgumentException("Entreprise introuvable : " + entrepriseId));
         equipe.setEntreprise(entreprise);
         return equipeRepository.save(equipe);
     }
 
     @Override
     public Equipe assignEquipeToProjet(Long equipeId, Long projetId) {
-        Equipe equipe = equipeRepository.findById(equipeId).orElse(null);
-        Projet projet = projetRepository.findById(projetId).orElse(null);
+        Equipe equipe = equipeRepository.findById(equipeId)
+                .orElseThrow(() -> new IllegalArgumentException("Equipe introuvable : " + equipeId));
+        Projet projet = projetRepository.findById(projetId)
+                .orElseThrow(() -> new IllegalArgumentException("Projet introuvable : " + projetId));
         equipe.getProjets().add(projet);
         return equipeRepository.save(equipe);
     }

@@ -1,0 +1,79 @@
+# Continuous delivery stack: MySQL + Spring Boot backend + Angular frontend (+ Adminer)
+# Constraints from Atelier 4: depends_on ordering, persistent DB volume, dedicated network
+name: gestion-projets
+
+services:
+  mysql-db:
+    image: mysql:8.4
+    container_name: gp-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+      MYSQL_USER: ${MYSQL_USER}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+    ports:
+      - "3307:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+    networks:
+      - devops-net
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${MYSQL_ROOT_PASSWORD}"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  backend:
+    image: ${REGISTRY}/${IMAGE_PREFIX}-backend:${IMAGE_TAG}
+    build: ./backend
+    container_name: gp-backend
+    restart: unless-stopped
+    depends_on:
+      mysql-db:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:mysql://mysql-db:3306/${MYSQL_DATABASE}?createDatabaseIfNotExist=true&allowPublicKeyRetrieval=true&useSSL=false
+      DB_USER: ${MYSQL_USER}
+      DB_PASSWORD: ${MYSQL_PASSWORD}
+    ports:
+      - "8089:8080"
+    networks:
+      - devops-net
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/actuator/health | grep -q UP"]
+      interval: 15s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+
+  frontend:
+    image: ${REGISTRY}/${IMAGE_PREFIX}-frontend:${IMAGE_TAG}
+    build: ./frontend
+    container_name: gp-frontend
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "4200:80"
+    networks:
+      - devops-net
+
+  adminer:
+    image: adminer
+    container_name: gp-adminer
+    restart: unless-stopped
+    depends_on:
+      - mysql-db
+    ports:
+      - "8082:8080"
+    networks:
+      - devops-net
+
+volumes:
+  mysql-data:
+
+networks:
+  devops-net:
+    name: devops-net
