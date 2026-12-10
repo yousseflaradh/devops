@@ -1,5 +1,13 @@
 # DevOps-AppGestionDesProjets
 
+> **Chaîne DevOps complète réalisée sur ce projet** (Jenkins, SonarQube, Docker, Docker Compose, Prometheus/Grafana) :
+> voir **[DEVOPS.md](DEVOPS.md)** (rapport, résultats et captures d'écran).
+>
+> ```bash
+> docker compose up -d            # MySQL + backend + frontend + adminer
+> # Application : http://localhost:4200   API : http://localhost:8089   Adminer : http://localhost:8082
+> ```
+
 Ce dépôt contient un projet **Spring Boot** (backend) et **Angular** (frontend) utilisé dans le cadre du module **DevOps**.  
 Il sert de support pratique pour mettre en œuvre un pipeline Jenkins basé sur l'intégration continue (CI) et la livraison continue (CD).
 
@@ -92,7 +100,8 @@ cd backend
 mvn spring-boot:run
 ```
 
-Le backend démarre sur **http://localhost:8080**
+Le backend démarre sur **http://localhost:8080** (si Jenkins occupe déjà ce port : `SERVER_PORT=8089 mvn spring-boot:run`,
+c'est le port utilisé par `frontend/proxy.conf.json`).
 
 Pour vérifier : ouvrir `http://localhost:8080/entreprise/all` → doit retourner `[]`
 
@@ -159,7 +168,13 @@ L'application s'ouvre automatiquement sur **http://localhost:4200**
 
 ## 🔧 Intégration Jenkins (CI/CD)
 
-Ce projet est conçu pour être intégré dans un pipeline Jenkins. Un `Jenkinsfile` peut être ajouté à la racine du dépôt pour automatiser les étapes suivantes :
+Le [`Jenkinsfile`](Jenkinsfile) à la racine du dépôt est **en place** (voir [DEVOPS.md](DEVOPS.md)) :
+
+```
+GIT → Build → Tests → SonarQube → Quality Gate → Package → Docker Build → Docker Push → Deploy → Smoke test
+```
+
+Pipeline d'origine fourni avec le projet, pour référence :
 
 ```
 Checkout SCM → Build Backend (mvn) → Tests → Build Frontend (npm) → Archive Artifacts
@@ -220,7 +235,9 @@ pipeline {
 | Build backend | Apache Maven |
 | Build frontend | npm / Angular CLI |
 | CI/CD | Jenkins |
-| Conteneurisation | Docker *(à venir)* |
+| Conteneurisation | Docker, Docker Compose (images multi-stage, registry local) |
+| Qualité | SonarQube + JaCoCo (Quality Gate dans Jenkins) |
+| Monitoring | Prometheus + Grafana (Spring Boot Actuator) |
 
 ---
 

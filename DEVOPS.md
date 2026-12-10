@@ -117,7 +117,27 @@ Modifications apportées au code (toutes commitées sur GitHub) :
 
 ### Partie 5 : interprétation des résultats
 
-SONAR_RESULTS_PLACEHOLDER
+| Question | 1ʳᵉ analyse (code d'origine) | Après corrections (version actuelle) |
+|---|---|---|
+| 1. Statut du Quality Gate | **Passed** (OK) | **Passed** (OK) |
+| 2. Bugs | 0 | **0** |
+| 3. Vulnerabilities | **12** (note de sécurité **D**) | **0** (note **A**) |
+| 4. Code Smells | 0 | **0** |
+| 5. Coverage | 59,2 % | **84,3 %** (27 tests) |
+| 6. Duplications | 0,0 % | **0,0 %** |
+| 7. Dette technique | 0 min | **0 min** (note maintenabilité **A**) |
+
+**Ce que SonarQube a détecté et comment c'est corrigé :**
+- `java:S4684` (×8), *« Replace this persistent entity with a simple POJO or DTO object »* : les contrôleurs
+  recevaient directement les entités JPA en `@RequestBody` (risque de *mass assignment*). Corrigé avec des
+  `record` DTO (`EntrepriseDto`, `EquipeDto`, `ProjetDto`, `ProjetDetailleDto`). En plus, l'`update` garde
+  maintenant les relations existantes.
+- `java:S5122` (×4), *« Make sure that enabling CORS is safe here »* : `@CrossOrigin("*")` est remplacé par
+  `@CrossOrigin(origins = "http://localhost:4200")`. En Docker, le frontend passe par Nginx (même origine).
+- Coverage 59 % → 84 % grâce aux tests des contrôleurs.
+
+Le cycle *SonarQube détecte → correction → push → Jenkins relance → Quality Gate* a été fait pour de vrai
+(builds `devops-CI-CD` #2 puis #3).
 
 ## 6. Atelier 4 : Docker et livraison continue
 
@@ -150,7 +170,9 @@ Job **`devops-CI-CD`** = *Pipeline script from SCM* sur ce dépôt ([`Jenkinsfil
 | 9 | Deploy | `docker compose up -d` |
 | 10 | Smoke test | `/actuator/health` = UP, frontend HTTP 200, `/projet/all` via Nginx |
 
-PIPELINE_RESULTS_PLACEHOLDER
+**Résultat :** builds `devops-CI-CD` #1 à #4 tous **SUCCESS** (≈1 min 40 par run). Dernier run (#4) :
+27 tests OK, Quality Gate **OK**, images `…-backend:4` / `…-frontend:4` poussées sur le registry,
+stack redéployée, smoke test : `/actuator/health` = **UP** (MySQL UP) et frontend **HTTP 200**.
 
 ## 8. Monitoring continu : Prometheus + Grafana
 
@@ -179,3 +201,44 @@ cd monitoring && docker compose up -d
 - Registry Docker privé local
 - Smoke tests automatiques après le déploiement
 - Healthchecks Docker et démarrage ordonné (`depends_on` + `condition: service_healthy`)
+
+## 11. Captures d'écran
+
+| # | Capture |
+|---|---|
+| 01 | [jenkins dashboard](docs/screenshots/01-jenkins-dashboard.png) |
+| 02 | [jenkins tools jdk maven](docs/screenshots/02-jenkins-tools-jdk-maven.png) |
+| 03 | [jenkins sonarqube server](docs/screenshots/03-jenkins-sonarqube-server.png) |
+| 04 | [monpremierjob builds](docs/screenshots/04-monpremierjob-builds.png) |
+| 05 | [monpremierjob remote trigger console](docs/screenshots/05-monpremierjob-remote-trigger-console.png) |
+| 06 | [pipeline sonarqube stage view](docs/screenshots/06-pipeline-sonarqube-stage-view.png) |
+| 07 | [pipeline sonarqube blueocean](docs/screenshots/07-pipeline-sonarqube-blueocean.png) |
+| 08 | [cicd stage view](docs/screenshots/08-cicd-stage-view.png) |
+| 09 | [cicd blueocean](docs/screenshots/09-cicd-blueocean.png) |
+| 10 | [cicd test results](docs/screenshots/10-cicd-test-results.png) |
+| 11 | [cicd coverage](docs/screenshots/11-cicd-coverage.png) |
+| 12 | [sonarqube dashboard](docs/screenshots/12-sonarqube-dashboard.png) |
+| 13 | [sonarqube projects quality gate](docs/screenshots/13-sonarqube-projects-quality-gate.png) |
+| 14 | [sonarqube webhook](docs/screenshots/14-sonarqube-webhook.png) |
+| 15 | [docker registry catalog](docs/screenshots/15-docker-registry-catalog.png) |
+| 16 | [app entreprises](docs/screenshots/16-app-entreprises.png) |
+| 17 | [app equipes](docs/screenshots/17-app-equipes.png) |
+| 18 | [app projets detailles](docs/screenshots/18-app-projets-detailles.png) |
+| 19 | [prometheus targets](docs/screenshots/19-prometheus-targets.png) |
+| 20 | [grafana dashboard](docs/screenshots/20-grafana-dashboard.png) |
+| 21 | [github repo](docs/screenshots/21-github-repo.png) |
+
+### Pipeline CI/CD (Blue Ocean)
+![Blue Ocean](docs/screenshots/09-cicd-blueocean.png)
+
+### Stage View + tendances tests / couverture
+![Stage view](docs/screenshots/08-cicd-stage-view.png)
+
+### SonarQube : Quality Gate Passed
+![SonarQube](docs/screenshots/12-sonarqube-dashboard.png)
+
+### Grafana : monitoring du backend
+![Grafana](docs/screenshots/20-grafana-dashboard.png)
+
+### Application déployée (Docker Compose)
+![App](docs/screenshots/17-app-equipes.png)
