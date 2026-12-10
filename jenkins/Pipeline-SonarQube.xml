@@ -1,0 +1,61 @@
+<?xml version='1.1' encoding='UTF-8'?>
+<flow-definition plugin="workflow-job">
+  <description>Atelier 5 - Pipeline Jenkins + SonarQube : GIT, Build, Tests, SonarQube, Quality Gate, Package.</description>
+  <keepDependencies>false</keepDependencies>
+  <properties/>
+  <definition class="org.jenkinsci.plugins.workflow.cps.CpsFlowDefinition" plugin="workflow-cps">
+    <script>// Atelier 5 - Integration SonarQube dans un pipeline Jenkins
+pipeline {
+    agent any
+    tools {
+        jdk 'JAVA_HOME'
+        maven 'M2_HOME'
+    }
+    stages {
+        stage('GIT') {
+            steps {
+                git branch: 'main', url: 'https://github.com/yousseflaradh/devops.git'
+            }
+        }
+        stage('Build') {
+            steps {
+                dir('backend') { sh 'mvn -B clean compile' }
+            }
+        }
+        stage('Tests') {
+            steps {
+                dir('backend') { sh 'mvn -B test' }
+            }
+            post {
+                always { junit 'backend/target/surefire-reports/*.xml' }
+            }
+        }
+        stage('SonarQube') {
+            steps {
+                dir('backend') {
+                    withSonarQubeEnv('SonarQube') {
+                        sh 'mvn -B sonar:sonar -Dsonar.projectKey=devops-gestion-projets'
+                    }
+                }
+            }
+        }
+        stage('Quality Gate') {
+            steps {
+                timeout(time: 10, unit: 'MINUTES') {
+                    waitForQualityGate abortPipeline: true
+                }
+            }
+        }
+        stage('Package') {
+            steps {
+                dir('backend') { sh 'mvn -B package -DskipTests' }
+                archiveArtifacts artifacts: 'backend/target/*.jar', fingerprint: true
+            }
+        }
+    }
+}
+</script>
+    <sandbox>true</sandbox>
+  </definition>
+  <disabled>false</disabled>
+</flow-definition>

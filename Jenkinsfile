@@ -50,7 +50,7 @@ pipeline {
             post {
                 always {
                     junit 'backend/target/surefire-reports/*.xml'
-                    recordCoverage(tools: [[parser: 'JACOCO', pattern: 'backend/target/site/jacoco/jacoco.xml']]) 
+                    recordCoverage(tools: [[parser: 'JACOCO', pattern: 'backend/target/site/jacoco/jacoco.xml']], sourceDirectories: [[path: 'backend/src/main/java']])
                 }
             }
         }
