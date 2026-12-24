@@ -1,0 +1,44 @@
+services:
+  mysql-db:
+    image: mysql:8.4
+    container_name: gp-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: devops_db
+      MYSQL_USER: devops
+      MYSQL_PASSWORD: devops123
+    ports:
+      - "3307:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+    networks:
+      - devops-net
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-proot"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  backend:
+    build: ./backend
+    image: yousseflaradh-4ssa7-gestionprojets-backend:latest
+    container_name: gp-backend
+    environment:
+      DB_URL: jdbc:mysql://mysql-db:3306/devops_db?createDatabaseIfNotExist=true
+      DB_USER: devops
+      DB_PASSWORD: devops123
+    ports:
+      - "8089:8080"
+    depends_on:
+      mysql-db:
+        condition: service_healthy
+    networks:
+      - devops-net
+    restart: unless-stopped
+
+volumes:
+  mysql-data:
+
+networks:
+  devops-net:
