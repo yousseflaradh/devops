@@ -22,7 +22,7 @@ services:
 
   backend:
     build: ./backend
-    image: yousseflaradh-4ssa7-gestionprojets-backend:latest
+    image: localhost:5000/yousseflaradh-4ssa7-gestionprojets-backend:${IMAGE_TAG:-latest}
     container_name: gp-backend
     environment:
       DB_URL: jdbc:mysql://mysql-db:3306/devops_db?createDatabaseIfNotExist=true
